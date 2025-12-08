@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { connectSocket, getSocket } from "../../socket/socket";
 import { fetchAllUsers } from "../../store/Slice/authSlice";
-import { Send, Users, Radio, Search } from "lucide-react";
+import { Send, Users, Radio, Search, Video, Phone } from "lucide-react";
+import CallModal from "../../components/CallModal";
 
 export default function AdminMessages() {
   const dispatch = useDispatch();
@@ -19,6 +20,11 @@ export default function AdminMessages() {
   const [input, setInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const messagesEndRef = useRef(null);
+
+  // Call State
+  const [isCalling, setIsCalling] = useState(false);
+  const [isIncomingCall, setIsIncomingCall] = useState(false);
+  const [callData, setCallData] = useState(null);
 
   // Fetch all registered users on mount
   useEffect(() => {
@@ -59,11 +65,24 @@ export default function AdminMessages() {
             };
           });
         });
+
+        // Listen for incoming calls
+        socket.off("call_user").on("call_user", (data) => {
+          console.log("DEBUG: Incoming call from:", data.from);
+          setCallData(data);
+          setIsIncomingCall(true);
+          setIsCalling(true);
+        });
+
+        socket.off("end_call").on("end_call", () => {
+          setIsCalling(false);
+          setIsIncomingCall(false);
+          setCallData(null);
+        });
+
       } else {
         console.error("DEBUG: Failed to obtain socket connection");
       }
-    } else {
-      console.log("DEBUG: No user found in Redux state");
     }
   }, [user]);
 
@@ -94,6 +113,18 @@ export default function AdminMessages() {
       setInput("");
     }
   };
+
+  const startCall = () => {
+    if (!selectedUser || selectedUser === "BROADCAST") return;
+    setIsCalling(true);
+    setIsIncomingCall(false);
+  }
+
+  const endCall = () => {
+    setIsCalling(false);
+    setIsIncomingCall(false);
+    setCallData(null);
+  }
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -140,7 +171,18 @@ export default function AdminMessages() {
   );
 
   return (
-    <div className="h-[calc(100vh-150px)] flex bg-black bg-opacity-50 border border-purple-500 rounded-xl overflow-hidden">
+    <div className="h-[calc(100vh-150px)] flex bg-black bg-opacity-50 border border-purple-500 rounded-xl overflow-hidden relative">
+
+      {/* Call Modal */}
+      {isCalling && (
+        <CallModal
+          user={user}
+          callData={callData}
+          isIncoming={isIncomingCall}
+          onEndCall={endCall}
+          targetUser={isIncomingCall ? callData?.from : selectedUser}
+        />
+      )}
 
       {/* Sidebar: User List */}
       <div className="w-1/4 border-r border-purple-500 bg-gray-900 flex flex-col">
@@ -197,6 +239,14 @@ export default function AdminMessages() {
               <h3 className="text-purple-400 font-mono text-lg">
                 Chat with {selectedUser}
               </h3>
+
+              {selectedUser !== "BROADCAST" && (
+                <div className="flex gap-4">
+                  <button onClick={startCall} className="text-purple-400 hover:text-white transition" title="Start Call">
+                    <Video size={24} />
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Messages */}

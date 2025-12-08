@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import { connectSocket, getSocket } from "../../socket/socket";
-import { Send, User } from "lucide-react";
+import { Send, User, Video, Phone } from "lucide-react";
+import CallModal from "../../components/CallModal";
 
 export default function StudentMessage() {
     const { user } = useSelector((state) => state.auth);
@@ -16,6 +17,11 @@ export default function StudentMessage() {
     const [input, setInput] = useState("");
     const [selectedUser, setSelectedUser] = useState("Admin"); // Default to Admin
     const messagesEndRef = useRef(null);
+
+    // Call State
+    const [isCalling, setIsCalling] = useState(false);
+    const [isIncomingCall, setIsIncomingCall] = useState(false);
+    const [callData, setCallData] = useState(null);
 
     // Save messages to local storage
     useEffect(() => {
@@ -34,6 +40,20 @@ export default function StudentMessage() {
                 socket.off("receive_message").on("receive_message", (data) => {
                     console.log("DEBUG: Student received message:", data);
                     setMessages((prev) => [...prev, data]);
+                });
+
+                // Listen for incoming calls
+                socket.off("call_user").on("call_user", (data) => {
+                    console.log("DEBUG: Incoming call from:", data.from);
+                    setCallData(data);
+                    setIsIncomingCall(true);
+                    setIsCalling(true);
+                });
+
+                socket.off("end_call").on("end_call", () => {
+                    setIsCalling(false);
+                    setIsIncomingCall(false);
+                    setCallData(null);
                 });
             } else {
                 console.error("DEBUG: Failed to obtain socket in StudentMessage");
@@ -59,12 +79,34 @@ export default function StudentMessage() {
         }
     };
 
+    const startCall = () => {
+        setIsCalling(true);
+        setIsIncomingCall(false);
+    }
+
+    const endCall = () => {
+        setIsCalling(false);
+        setIsIncomingCall(false);
+        setCallData(null);
+    }
+
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages]);
 
     return (
-        <div className="h-[calc(100vh-100px)] flex bg-black bg-opacity-50 border border-blue-500 rounded-xl overflow-hidden m-4">
+        <div className="h-[calc(100vh-100px)] flex bg-black bg-opacity-50 border border-blue-500 rounded-xl overflow-hidden m-4 relative">
+            {/* Call Modal */}
+            {isCalling && (
+                <CallModal
+                    user={user}
+                    callData={callData}
+                    isIncoming={isIncomingCall}
+                    onEndCall={endCall}
+                    targetUser={isIncomingCall ? callData?.from : "Admin"} // Default target Admin for student
+                />
+            )}
+
             {/* Sidebar - User List */}
             <div className="w-1/4 border-r border-blue-500 bg-gray-900 flex flex-col">
                 <div className="p-4 border-b border-blue-500 bg-blue-900 bg-opacity-20">
@@ -91,13 +133,21 @@ export default function StudentMessage() {
             {/* Chat Area */}
             <div className="flex-1 flex flex-col bg-black">
                 {/* Chat Header */}
-                <div className="p-4 border-b border-blue-500 bg-blue-900 bg-opacity-20 flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white">
-                        <User size={16} />
+                <div className="p-4 border-b border-blue-500 bg-blue-900 bg-opacity-20 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white">
+                            <User size={16} />
+                        </div>
+                        <h3 className="text-blue-400 font-mono text-lg font-bold">
+                            Chat with {selectedUser}
+                        </h3>
                     </div>
-                    <h3 className="text-blue-400 font-mono text-lg font-bold">
-                        Chat with {selectedUser}
-                    </h3>
+                    {/* Call Buttons */}
+                    <div className="flex gap-4">
+                        <button onClick={startCall} className="text-blue-400 hover:text-white transition" title="Start Call">
+                            <Video size={24} />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Messages */}
@@ -109,8 +159,8 @@ export default function StudentMessage() {
                         >
                             <div
                                 className={`max-w-[70%] p-3 rounded-lg font-mono text-sm ${msg.self
-                                        ? "bg-blue-600 text-white rounded-br-none"
-                                        : "bg-gray-800 text-blue-300 border border-blue-500 rounded-bl-none"
+                                    ? "bg-blue-600 text-white rounded-br-none"
+                                    : "bg-gray-800 text-blue-300 border border-blue-500 rounded-bl-none"
                                     }`}
                             >
                                 {!msg.self && <p className="text-xs text-blue-500 mb-1">{msg.from}</p>}

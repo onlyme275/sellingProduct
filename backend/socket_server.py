@@ -12,6 +12,8 @@ async def connect(sid, environ, auth):
     role = auth.get("role")
     
     if username and role:
+        # Store original username but maybe map lower->original for lookup? 
+        # Simpler: Just store as is.
         connected_users[username] = {"sid": sid, "role": role}
         print(f"DEBUG: {username} ({role}) connected, SID={sid}")
         print(f"DEBUG: Current connected users: {list(connected_users.keys())}")
@@ -104,6 +106,67 @@ async def send_message(sid, data):
             await sio.emit("receive_message", data, to=target_data["sid"])
         else:
             print(f"DEBUG: Target user {target_username} not found in connected_users. Available: {list(connected_users.keys())}")
+
+@sio.event
+async def call_user(sid, data):
+    """
+    data = { "userToCall": username, "signalData": offer, "from": username }
+    """
+    target_username = data.get("userToCall")
+    target_data = connected_users.get(target_username)
+
+    # Fallback: Case-insensitive search if exact match fails
+    if not target_data:
+        print(f"DEBUG: Exact match failed for {target_username}. Searching case-insensitive...")
+        for user, user_data in connected_users.items():
+            if user.lower() == target_username.lower():
+                target_data = user_data
+                target_username = user # Update to the found key
+                print(f"DEBUG: Found {user} matching {target_username}")
+                break
+    
+    if target_data:
+        print(f"DEBUG: Call initiated from {data.get('from')} to {target_username}")
+        await sio.emit("call_user", {
+            "signal": data.get("signalData"),
+            "from": data.get("from")
+        }, to=target_data["sid"])
+    else:
+        print(f"DEBUG: Call failed. User {target_username} not found in {list(connected_users.keys())}")
+
+@sio.event
+async def answer_call(sid, data):
+    """
+    data = { "to": caller_username, "signal": answer }
+    """
+    target_username = data.get("to")
+    target_data = connected_users.get(target_username)
+    
+    if target_data:
+        print(f"DEBUG: Call answered by {target_username} for {data.get('to')}")
+        await sio.emit("call_accepted", data.get("signal"), to=target_data["sid"])
+
+@sio.event
+async def ice_candidate(sid, data):
+    """
+    data = { "to": target_username, "candidate": candidate }
+    """
+    target_username = data.get("to")
+    target_data = connected_users.get(target_username)
+    
+    if target_data:
+        await sio.emit("ice_candidate", data.get("candidate"), to=target_data["sid"])
+
+@sio.event
+async def end_call(sid, data):
+    """
+    data = { "to": target_username }
+    """
+    target_username = data.get("to")
+    target_data = connected_users.get(target_username)
+    
+    if target_data:
+        await sio.emit("end_call", {}, to=target_data["sid"])
 
 @sio.event
 async def broadcast_message(sid, data):
