@@ -10,10 +10,18 @@ export default function AdminDashboard() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
+  React.useEffect(() => {
+    if (!user || user.role !== "admin") {
+      navigate("/", { replace: true });
+    }
+  }, [user, navigate]);
+
   const handleLogout = () => {
     dispatch(logout());
     navigate("/");
   };
+
+  if (!user || user.role !== "admin") return null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 flex">
@@ -23,7 +31,7 @@ export default function AdminDashboard() {
 
       {/* Main Content */}
       <div className="flex-1 ml-64">
-        
+
         {/* Header */}
         <div className="bg-black bg-opacity-50 border-b border-purple-500">
           <div className="px-8 py-4 flex justify-between items-center">

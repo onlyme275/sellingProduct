@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import { connectSocket, getSocket } from "../../socket/socket";
+import { fetchAllUsers } from "../../store/Slice/authSlice";
 import { Send, Users, Radio, Search } from "lucide-react";
 
 export default function AdminMessages() {
-  const { user } = useSelector((state) => state.auth);
+  const dispatch = useDispatch();
+  const { user, allUsers: allRegisteredUsers } = useSelector((state) => state.auth);
   const [onlineUsers, setOnlineUsers] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null); // username or "BROADCAST"
 
@@ -18,6 +20,11 @@ export default function AdminMessages() {
   const [searchQuery, setSearchQuery] = useState("");
   const messagesEndRef = useRef(null);
 
+  // Fetch all registered users on mount
+  useEffect(() => {
+    dispatch(fetchAllUsers());
+  }, [dispatch]);
+
   // Save chats to local storage whenever they change
   useEffect(() => {
     localStorage.setItem("admin_chats", JSON.stringify(chats));
@@ -25,16 +32,23 @@ export default function AdminMessages() {
 
   useEffect(() => {
     if (user) {
+      console.log("DEBUG: AdminMessages mounted, user:", user);
       const socket = connectSocket(user);
 
       if (socket) {
+        console.log("DEBUG: Socket obtained in AdminMessages:", socket.id);
+
         // Listen for user list updates
         socket.off("update_user_list").on("update_user_list", (users) => {
-          setOnlineUsers(users.filter(u => u.username !== user.username));
+          console.log("DEBUG: Received update_user_list:", users);
+          const filtered = users.filter(u => u.username !== user.username);
+          console.log("DEBUG: Filtered users:", filtered);
+          setOnlineUsers(filtered);
         });
 
         // Listen for incoming messages
         socket.off("receive_message").on("receive_message", (data) => {
+          console.log("DEBUG: Received message:", data);
           const sender = data.from;
 
           setChats((prev) => {
@@ -45,7 +59,11 @@ export default function AdminMessages() {
             };
           });
         });
+      } else {
+        console.error("DEBUG: Failed to obtain socket connection");
       }
+    } else {
+      console.log("DEBUG: No user found in Redux state");
     }
   }, [user]);
 
@@ -83,8 +101,41 @@ export default function AdminMessages() {
 
   const currentChat = selectedUser && selectedUser !== "BROADCAST" ? (chats[selectedUser] || []) : [];
 
+  // Combine All Registered Users + Online Status + Chat History
+  const allUsers = React.useMemo(() => {
+    const uniqueUsers = new Map();
+
+    // 1. Add ALL registered users from DB (Base list)
+    if (allRegisteredUsers) {
+      allRegisteredUsers.forEach(u => {
+        if (u.username !== user?.username) { // Exclude self
+          uniqueUsers.set(u.username, { ...u, isOnline: false });
+        }
+      });
+    }
+
+    // 2. Update with Online status
+    onlineUsers.forEach(u => {
+      if (uniqueUsers.has(u.username)) {
+        uniqueUsers.set(u.username, { ...uniqueUsers.get(u.username), isOnline: true });
+      } else {
+        // Fallback if socket user isn't in DB list yet (rare race condition)
+        uniqueUsers.set(u.username, { ...u, isOnline: true });
+      }
+    });
+
+    // 3. Ensure users with chat history are included (if deleted from DB but still in local storage)
+    Object.keys(chats).forEach(username => {
+      if (!uniqueUsers.has(username)) {
+        uniqueUsers.set(username, { username, role: "Offline", isOnline: false });
+      }
+    });
+
+    return Array.from(uniqueUsers.values());
+  }, [allRegisteredUsers, onlineUsers, chats, user]);
+
   // Filter users based on search
-  const filteredUsers = onlineUsers.filter(u =>
+  const filteredUsers = allUsers.filter(u =>
     u.username.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -95,7 +146,7 @@ export default function AdminMessages() {
       <div className="w-1/4 border-r border-purple-500 bg-gray-900 flex flex-col">
         <div className="p-4 border-b border-purple-500 bg-purple-900 bg-opacity-20">
           <h2 className="text-purple-400 font-mono font-bold flex items-center gap-2 mb-3">
-            <Users size={18} /> Online Users
+            <Users size={18} /> Users
           </h2>
 
           {/* Search Box */}
@@ -112,28 +163,21 @@ export default function AdminMessages() {
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          {/* Broadcast Option */}
-          <div
-            onClick={() => setSelectedUser("BROADCAST")}
-            className={`p-4 cursor-pointer border-b border-gray-800 hover:bg-purple-900 hover:bg-opacity-30 transition
-              ${selectedUser === "BROADCAST" ? "bg-purple-900 bg-opacity-50" : ""}`}
-          >
-            <div className="flex items-center gap-2 text-red-400 font-bold font-mono">
-              <Radio size={16} /> BROADCAST ALL
-            </div>
-          </div>
-
           {/* User List */}
           {filteredUsers.length > 0 ? (
             filteredUsers.map((u) => (
               <div
                 key={u.username}
                 onClick={() => setSelectedUser(u.username)}
-                className={`p-4 cursor-pointer border-b border-gray-800 hover:bg-purple-900 hover:bg-opacity-30 transition
+                className={`p-4 cursor-pointer border-b border-gray-800 hover:bg-purple-900 hover:bg-opacity-30 transition flex justify-between items-center
                   ${selectedUser === u.username ? "bg-purple-900 bg-opacity-50" : ""}`}
               >
-                <div className="font-mono text-purple-300">{u.username}</div>
-                <div className="text-xs text-gray-500 uppercase">{u.role}</div>
+                <div>
+                  <div className="font-mono text-purple-300 font-bold">{u.username}</div>
+                  <div className="text-xs text-gray-500 uppercase">{u.role}</div>
+                </div>
+                {/* Online Indicator */}
+                <div className={`w-3 h-3 rounded-full ${u.isOnline ? "bg-green-500 shadow-[0_0_5px_#22c55e]" : "bg-gray-600"}`} title={u.isOnline ? "Online" : "Offline"}></div>
               </div>
             ))
           ) : (
@@ -151,38 +195,30 @@ export default function AdminMessages() {
             {/* Chat Header */}
             <div className="p-4 border-b border-purple-500 bg-purple-900 bg-opacity-20 flex justify-between items-center">
               <h3 className="text-purple-400 font-mono text-lg">
-                {selectedUser === "BROADCAST" ? "Broadcasting to Everyone" : `Chat with ${selectedUser}`}
+                Chat with {selectedUser}
               </h3>
             </div>
 
             {/* Messages */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {selectedUser === "BROADCAST" ? (
-                <div className="text-center text-gray-500 font-mono mt-10">
-                  <Radio size={48} className="mx-auto mb-4 opacity-50" />
-                  <p>Messages sent here will be broadcast to ALL connected users.</p>
-                  <p className="text-sm mt-2">They cannot reply to this broadcast channel directly.</p>
-                </div>
-              ) : (
-                currentChat.map((msg, index) => (
+              {currentChat.map((msg, index) => (
+                <div
+                  key={index}
+                  className={`flex ${msg.self ? "justify-end" : "justify-start"}`}
+                >
                   <div
-                    key={index}
-                    className={`flex ${msg.self ? "justify-end" : "justify-start"}`}
+                    className={`max-w-[70%] p-3 rounded-lg font-mono text-sm ${msg.self
+                      ? "bg-purple-600 text-white rounded-br-none"
+                      : "bg-gray-800 text-purple-300 border border-purple-500 rounded-bl-none"
+                      }`}
                   >
-                    <div
-                      className={`max-w-[70%] p-3 rounded-lg font-mono text-sm ${msg.self
-                          ? "bg-purple-600 text-white rounded-br-none"
-                          : "bg-gray-800 text-purple-300 border border-purple-500 rounded-bl-none"
-                        }`}
-                    >
-                      <p>{msg.message}</p>
-                      <p className="text-[10px] opacity-70 mt-1 text-right">
-                        {msg.timestamp}
-                      </p>
-                    </div>
+                    <p>{msg.message}</p>
+                    <p className="text-[10px] opacity-70 mt-1 text-right">
+                      {msg.timestamp}
+                    </p>
                   </div>
-                ))
-              )}
+                </div>
+              ))}
               <div ref={messagesEndRef} />
             </div>
 

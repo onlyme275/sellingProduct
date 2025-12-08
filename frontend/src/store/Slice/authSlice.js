@@ -53,6 +53,24 @@ export const createUser = createAsyncThunk(
   }
 );
 
+// ---------------- FETCH ALL USERS ----------------
+export const fetchAllUsers = createAsyncThunk(
+  "auth/fetchAllUsers",
+  async (_, thunkAPI) => {
+    try {
+      const response = await axios.get(`${BASE_URL}/users/`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
+        },
+      });
+      return response.data;
+    } catch (error) {
+      const errMsg = error.response?.data?.error || error.message || "Fetch users failed";
+      return thunkAPI.rejectWithValue(errMsg);
+    }
+  }
+);
+
 // ---------------- AUTH SLICE ----------------
 const authSlice = createSlice({
   name: "auth",
@@ -63,10 +81,14 @@ const authSlice = createSlice({
     createUserLoading: false,
     createUserError: null,
     createUserSuccess: null,
+    allUsers: [], // Store for all registered users
+    allUsersLoading: false,
+    allUsersError: null,
   },
   reducers: {
     logout: (state) => {
       state.user = null;
+      state.allUsers = [];
       localStorage.removeItem("user");
       localStorage.removeItem("accessToken");
       localStorage.removeItem("refreshToken");
@@ -101,16 +123,28 @@ const authSlice = createSlice({
       })
       .addCase(createUser.fulfilled, (state, action) => {
         state.createUserLoading = false;
-        state.createUserSuccess = action.payload.message;
+        state.createUserSuccess = "User created successfully!";
       })
       .addCase(createUser.rejected, (state, action) => {
         state.createUserLoading = false;
         state.createUserError = action.payload;
+      })
+
+      // FETCH ALL USERS
+      .addCase(fetchAllUsers.pending, (state) => {
+        state.allUsersLoading = true;
+        state.allUsersError = null;
+      })
+      .addCase(fetchAllUsers.fulfilled, (state, action) => {
+        state.allUsersLoading = false;
+        state.allUsers = action.payload;
+      })
+      .addCase(fetchAllUsers.rejected, (state, action) => {
+        state.allUsersLoading = false;
+        state.allUsersError = action.payload;
       });
   },
 });
 
 export const { logout, clearCreateUserState } = authSlice.actions;
 export default authSlice.reducer;
-
-

@@ -1,6 +1,6 @@
 import socketio
 
-sio = socketio.AsyncServer(cors_allowed_origins="*")
+sio = socketio.AsyncServer(async_mode='asgi', cors_allowed_origins="*")
 app = socketio.ASGIApp(sio)
 
 # Structure: { username: { "sid": sid, "role": role } }
@@ -13,11 +13,12 @@ async def connect(sid, environ, auth):
     
     if username and role:
         connected_users[username] = {"sid": sid, "role": role}
-        print(f"{username} ({role}) connected, SID={sid}")
+        print(f"DEBUG: {username} ({role}) connected, SID={sid}")
+        print(f"DEBUG: Current connected users: {list(connected_users.keys())}")
         # Notify admin about new user
         await notify_admin_user_list()
     else:
-        print(f"Connection rejected for SID={sid}: Missing username or role")
+        print(f"DEBUG: Connection rejected for SID={sid}: Missing username or role. Auth: {auth}")
         return False  # Reject connection
 
 @sio.event
@@ -30,7 +31,7 @@ async def disconnect(sid):
     
     if user_to_remove:
         del connected_users[user_to_remove]
-        print(f"{user_to_remove} disconnected")
+        print(f"DEBUG: {user_to_remove} disconnected")
         await notify_admin_user_list()
 
 async def notify_admin_user_list():
@@ -41,9 +42,11 @@ async def notify_admin_user_list():
         {"username": u, "role": d["role"]} 
         for u, d in connected_users.items()
     ]
+    print(f"DEBUG: Sending user list to admins: {users_list}")
     
     for username, data in connected_users.items():
         if data["role"] == "admin":
+            print(f"DEBUG: Emitting update_user_list to {username}")
             await sio.emit("update_user_list", users_list, to=data["sid"])
 
 @sio.event
@@ -55,12 +58,16 @@ async def send_message(sid, data):
     target_username = data.get("to")
     message_text = data.get("message")
     
+    print(f"DEBUG: send_message called. From: {sender_username}, To: {target_username}, Data: {data}")
+
     sender_data = connected_users.get(sender_username)
     
     if not sender_data:
+        print(f"DEBUG: Sender {sender_username} not found in connected_users")
         return
 
     sender_role = sender_data["role"]
+    print(f"DEBUG: Sender role: {sender_role}")
 
     # RULE: Student/Communication can ONLY send to admin
     if sender_role in ["student", "communication"]:
@@ -77,12 +84,14 @@ async def send_message(sid, data):
 
         # If target is valid (an admin), send it.
         if target_data:
+             print(f"DEBUG: Routing to specific admin {target_username} (SID: {target_data['sid']})")
              await sio.emit("receive_message", data, to=target_data["sid"])
         
         # Also allow sending to a generic "admin" room if we implemented rooms, 
         # but for now let's rely on specific username targeting or finding an admin.
         # If target is "admin" (generic), broadcast to all admins.
         if target_username == "admin":
+            print(f"DEBUG: Broadcasting to all admins")
             for u, d in connected_users.items():
                 if d["role"] == "admin":
                     await sio.emit("receive_message", data, to=d["sid"])
@@ -91,7 +100,10 @@ async def send_message(sid, data):
     elif sender_role == "admin":
         target_data = connected_users.get(target_username)
         if target_data:
+            print(f"DEBUG: Admin sending to {target_username} (SID: {target_data['sid']})")
             await sio.emit("receive_message", data, to=target_data["sid"])
+        else:
+            print(f"DEBUG: Target user {target_username} not found in connected_users. Available: {list(connected_users.keys())}")
 
 @sio.event
 async def broadcast_message(sid, data):

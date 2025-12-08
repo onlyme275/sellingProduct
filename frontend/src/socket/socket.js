@@ -7,7 +7,7 @@ export const connectSocket = (user) => {
 
   if (socket && socket.connected) return socket;
 
-  socket = io("http://127.0.0.1:5000", {
+  socket = io("http://127.0.0.1:8000", {
     auth: {
       username: user.username,
       role: user.role
