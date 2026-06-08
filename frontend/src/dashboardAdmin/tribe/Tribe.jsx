@@ -32,79 +32,108 @@ export default function AdminCreateUser() {
   }, [createUserSuccess, createUserError, dispatch]);
 
   return (
-    <div className="p-10 ml-64 min-h-screen bg-gray-900 text-white">
-      <h1 className="text-3xl font-bold text-purple-400 font-mono mb-8">
-        Create New User
-      </h1>
+    <div className="space-y-6">
+      <div>
+        <div className="text-sm text-slate-400">Admin</div>
+        <h1 className="text-2xl font-semibold text-white">Create user</h1>
+      </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="bg-black bg-opacity-50 border border-purple-500 rounded-xl p-8 max-w-xl"
-      >
-        <label className="font-mono text-purple-300">Username</label>
-        <input
-          type="text"
-          name="username"
-          value={formData.username}
-          onChange={handleChange}
-          required
-          className="w-full p-3 rounded bg-gray-800 text-white mt-1 mb-4 border border-purple-600"
-        />
-
-        <label className="font-mono text-purple-300">Full Name</label>
-        <input
-          type="text"
-          name="full_name"
-          value={formData.full_name}
-          onChange={handleChange}
-          className="w-full p-3 rounded bg-gray-800 text-white mt-1 mb-4 border border-purple-600"
-        />
-
-        <label className="font-mono text-purple-300">Password</label>
-        <div className="relative w-full mb-4">
-          <input
-            type={showPassword ? "text" : "password"}
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            required
-            className="w-full p-3 rounded bg-gray-800 text-white border border-purple-600"
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-purple-400"
-          >
-            {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-          </button>
+      <div className="card max-w-2xl">
+        <div className="card-header">
+          <div className="text-sm font-semibold text-white">New account</div>
+          <div className="text-sm text-slate-400">Create Student or Communication users.</div>
         </div>
 
-        <label className="font-mono text-purple-300">Role</label>
-        <select
-          name="role"
-          value={formData.role}
-          onChange={handleChange}
-          className="w-full p-3 rounded bg-gray-800 text-white mt-1 mb-6 border border-purple-600"
-        >
-          <option value="communication">Communication</option>
-          <option value="student">Student</option>
-        </select>
+        <div className="card-body">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-slate-300">Username</label>
+                <input
+                  type="text"
+                  name="username"
+                  value={formData.username}
+                  onChange={handleChange}
+                  required
+                  className="input"
+                  placeholder="e.g. ram123"
+                />
+              </div>
 
-        <button
-          type="submit"
-          disabled={createUserLoading}
-          className="w-full bg-purple-600 hover:bg-purple-700 text-white p-3 rounded-lg font-mono transition"
-        >
-          {createUserLoading ? "Creating..." : "Create User"}
-        </button>
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-slate-300">Full name</label>
+                <input
+                  type="text"
+                  name="full_name"
+                  value={formData.full_name}
+                  onChange={handleChange}
+                  className="input"
+                  placeholder="Optional"
+                />
+              </div>
+            </div>
 
-        {createUserSuccess && (
-          <p className="mt-4 text-green-400 font-mono">{createUserSuccess}</p>
-        )}
-        {createUserError && (
-          <p className="mt-4 text-red-400 font-mono">{createUserError}</p>
-        )}
-      </form>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-slate-300">Role</label>
+                <select
+                  name="role"
+                  value={formData.role}
+                  onChange={handleChange}
+                  className="input"
+                >
+                  <option value="communication">Communication</option>
+                  <option value="student">Student</option>
+                </select>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-slate-300">Password</label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    required
+                    className="input pr-12"
+                    placeholder="Create a strong password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 btn btn-ghost px-3 py-1.5"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {createUserSuccess ? (
+              <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+                {createUserSuccess}
+              </div>
+            ) : null}
+            {createUserError ? (
+              <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+                {createUserError}
+              </div>
+            ) : null}
+
+            <div className="flex items-center justify-end gap-3">
+              <button
+                type="submit"
+                disabled={createUserLoading}
+                className="btn btn-primary"
+              >
+                {createUserLoading ? "Creating..." : "Create user"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
     </div>
   );
 }

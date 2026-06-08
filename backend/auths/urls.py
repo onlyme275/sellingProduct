@@ -4,6 +4,7 @@ from . import views
 urlpatterns = [
     # ---------------- AUTH ----------------
     path("auths/login/", views.login_view, name="login"),
+    path("auths/register/", views.register_view, name="register"),
 
     # ---------------- DASHBOARD ----------------
     path("auths/dashboard/", views.dashboard_view, name="dashboard"),

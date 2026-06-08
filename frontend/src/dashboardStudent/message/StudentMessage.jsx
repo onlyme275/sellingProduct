@@ -95,7 +95,7 @@ export default function StudentMessage() {
     }, [messages]);
 
     return (
-        <div className="h-[calc(100vh-100px)] flex bg-black bg-opacity-50 border border-blue-500 rounded-xl overflow-hidden m-4 relative">
+        <div className="card overflow-hidden relative">
             {/* Call Modal */}
             {isCalling && (
                 <CallModal
@@ -107,89 +107,81 @@ export default function StudentMessage() {
                 />
             )}
 
-            {/* Sidebar - User List */}
-            <div className="w-1/4 border-r border-blue-500 bg-gray-900 flex flex-col">
-                <div className="p-4 border-b border-blue-500 bg-blue-900 bg-opacity-20">
-                    <h2 className="text-blue-400 font-mono font-bold text-lg">Contacts</h2>
-                </div>
-                <div className="flex-1 overflow-y-auto">
-                    {/* Admin Contact */}
-                    <div
-                        onClick={() => setSelectedUser("Admin")}
-                        className={`p-4 cursor-pointer border-b border-gray-800 hover:bg-blue-900 hover:bg-opacity-30 transition flex items-center gap-3
-                            ${selectedUser === "Admin" ? "bg-blue-900 bg-opacity-50" : ""}`}
-                    >
-                        <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white">
-                            <User size={20} />
-                        </div>
-                        <div>
-                            <div className="font-mono text-blue-300 font-bold">Admin</div>
-                            <div className="text-xs text-gray-500">Support & Queries</div>
+            <div className="grid min-h-[70vh] grid-cols-1 md:grid-cols-[320px_1fr]">
+                {/* Sidebar - User List */}
+                <div className="border-r border-white/10 bg-slate-950/30">
+                    <div className="border-b border-white/10 px-5 py-4">
+                        <div className="flex items-center justify-between gap-3">
+                            <h2 className="text-sm font-semibold text-white">Contacts</h2>
+                            <span className="badge">1</span>
                         </div>
                     </div>
-                </div>
-            </div>
-
-            {/* Chat Area */}
-            <div className="flex-1 flex flex-col bg-black">
-                {/* Chat Header */}
-                <div className="p-4 border-b border-blue-500 bg-blue-900 bg-opacity-20 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white">
-                            <User size={16} />
-                        </div>
-                        <h3 className="text-blue-400 font-mono text-lg font-bold">
-                            Chat with {selectedUser}
-                        </h3>
-                    </div>
-                    {/* Call Buttons */}
-                    <div className="flex gap-4">
-                        <button onClick={startCall} className="text-blue-400 hover:text-white transition" title="Start Call">
-                            <Video size={24} />
-                        </button>
-                    </div>
-                </div>
-
-                {/* Messages */}
-                <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                    {messages.map((msg, index) => (
+                    <div className="max-h-[70vh] overflow-y-auto">
                         <div
-                            key={index}
-                            className={`flex ${msg.self ? "justify-end" : "justify-start"}`}
+                            onClick={() => setSelectedUser("Admin")}
+                            className={`flex cursor-pointer items-center gap-3 border-b border-white/5 px-5 py-4 transition hover:bg-white/5 ${selectedUser === "Admin" ? "bg-white/5" : ""
+                                }`}
                         >
-                            <div
-                                className={`max-w-[70%] p-3 rounded-lg font-mono text-sm ${msg.self
-                                    ? "bg-blue-600 text-white rounded-br-none"
-                                    : "bg-gray-800 text-blue-300 border border-blue-500 rounded-bl-none"
-                                    }`}
-                            >
-                                {!msg.self && <p className="text-xs text-blue-500 mb-1">{msg.from}</p>}
-                                <p>{msg.message}</p>
-                                <p className="text-[10px] opacity-70 mt-1 text-right">
-                                    {msg.timestamp}
-                                </p>
+                            <div className="grid h-10 w-10 place-items-center rounded-2xl bg-white/5 ring-1 ring-white/10 text-white">
+                                <User size={18} className="text-indigo-300" />
+                            </div>
+                            <div>
+                                <div className="text-sm font-semibold text-white">Admin</div>
+                                <div className="text-xs text-slate-400">Support & Queries</div>
                             </div>
                         </div>
-                    ))}
-                    <div ref={messagesEndRef} />
+                    </div>
                 </div>
 
-                {/* Input Area */}
-                <div className="p-4 bg-gray-900 border-t border-blue-500 flex gap-2">
-                    <input
-                        type="text"
-                        value={input}
-                        onChange={(e) => setInput(e.target.value)}
-                        onKeyPress={(e) => e.key === "Enter" && sendMessage()}
-                        placeholder="Type your message..."
-                        className="flex-1 bg-black border border-blue-500 text-blue-400 font-mono px-4 py-2 rounded focus:outline-none focus:ring-1 focus:ring-blue-400"
-                    />
-                    <button
-                        onClick={sendMessage}
-                        className="bg-blue-600 hover:bg-blue-700 text-white p-2 rounded transition"
-                    >
-                        <Send size={20} />
-                    </button>
+                {/* Chat Area */}
+                <div className="flex flex-col bg-slate-950/20">
+                    <div className="flex items-center justify-between gap-3 border-b border-white/10 px-6 py-4">
+                        <div>
+                            <div className="text-xs text-slate-400">Conversation</div>
+                            <h3 className="text-base font-semibold text-white">Chat with {selectedUser}</h3>
+                        </div>
+                        <button onClick={startCall} className="btn btn-ghost" title="Start Call">
+                            <Video size={20} />
+                        </button>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto px-6 py-5 space-y-3">
+                        {messages.map((msg, index) => (
+                            <div
+                                key={index}
+                                className={`flex ${msg.self ? "justify-end" : "justify-start"}`}
+                            >
+                                <div
+                                    className={`max-w-[72%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${msg.self
+                                        ? "bg-indigo-500 text-white"
+                                        : "bg-white/5 text-slate-100 border border-white/10"
+                                        }`}
+                                >
+                                    {!msg.self && <p className="text-xs text-slate-300 mb-1">{msg.from}</p>}
+                                    <p>{msg.message}</p>
+                                    <p className="mt-2 text-[11px] opacity-70 text-right">
+                                        {msg.timestamp}
+                                    </p>
+                                </div>
+                            </div>
+                        ))}
+                        <div ref={messagesEndRef} />
+                    </div>
+
+                    <div className="border-t border-white/10 bg-slate-950/30 px-6 py-4 flex gap-2">
+                        <input
+                            type="text"
+                            value={input}
+                            onChange={(e) => setInput(e.target.value)}
+                            onKeyPress={(e) => e.key === "Enter" && sendMessage()}
+                            placeholder="Type your message..."
+                            className="input flex-1"
+                        />
+                        <button onClick={sendMessage} className="btn btn-primary">
+                            <Send size={18} />
+                            Send
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

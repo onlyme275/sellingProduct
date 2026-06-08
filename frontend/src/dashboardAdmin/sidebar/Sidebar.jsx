@@ -10,35 +10,37 @@ export default function Sidebar() {
   ];
 
   return (
-    <div className="h-screen w-64 bg-black bg-opacity-60 border-r border-purple-500 p-5 fixed">
-      {/* Logo */}
-      <div className="flex items-center gap-2 mb-10">
-        <Shield className="text-purple-400" size={28} />
-        <h1 className="font-mono text-purple-400 text-xl font-bold">
-          CONTROL PANEL
-        </h1>
-      </div>
+    <aside className="sidebar">
+      <div className="sidebar-inner">
+        <div className="flex items-center gap-3">
+          <div className="grid h-10 w-10 place-items-center rounded-2xl bg-white/5 ring-1 ring-white/10">
+            <Shield className="text-indigo-300" size={20} />
+          </div>
+          <div className="leading-tight">
+            <div className="text-sm font-semibold text-white">Admin</div>
+            <div className="text-xs text-slate-400">Control panel</div>
+          </div>
+        </div>
 
-      {/* Navigation */}
-      <nav className="flex flex-col gap-4">
-        {links.map((link) => (
-          <NavLink
-            key={link.path}
-            to={link.path}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-4 py-3 rounded-lg font-mono transition
-              ${
-                isActive
-                  ? "bg-purple-600 text-white"
-                  : "text-purple-300 hover:bg-purple-700 hover:text-white"
-              }`
-            }
-          >
-            {link.icon}
-            {link.name}
-          </NavLink>
-        ))}
-      </nav>
-    </div>
+        <nav className="flex flex-col gap-1">
+          {links.map((link) => (
+            <NavLink
+              key={link.path}
+              to={link.path}
+              className={({ isActive }) =>
+                `nav-link ${isActive ? "nav-link-active" : ""}`
+              }
+            >
+              <span className="text-slate-300">{link.icon}</span>
+              <span>{link.name}</span>
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="mt-auto rounded-2xl border border-white/10 bg-white/5 p-4 text-xs text-slate-300">
+          Tip: use search in Messages to quickly find users.
+        </div>
+      </div>
+    </aside>
   );
 }

@@ -10,33 +10,34 @@ export default function StudentSidebar() {
   ];
 
   return (
-    <div className="h-screen w-64 bg-black bg-opacity-60 border-r border-blue-500 p-5 fixed">
-      {/* Logo */}
-      <div className="flex items-center gap-2 mb-10">
-        <BookOpen className="text-blue-400" size={28} />
-        <h1 className="font-mono text-blue-400 text-xl font-bold">STUDENT PANEL</h1>
-      </div>
+    <aside className="sidebar">
+      <div className="sidebar-inner">
+        <div className="flex items-center gap-3">
+          <div className="grid h-10 w-10 place-items-center rounded-2xl bg-white/5 ring-1 ring-white/10">
+            <BookOpen className="text-indigo-300" size={20} />
+          </div>
+          <div className="leading-tight">
+            <div className="text-sm font-semibold text-white">Student</div>
+            <div className="text-xs text-slate-400">{user?.username || "Dashboard"}</div>
+          </div>
+        </div>
 
-      {/* Navigation */}
-      <nav className="flex flex-col gap-4">
-        {links.map((link) => (
-          <NavLink
-            key={link.path}
-            to={link.path}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-4 py-3 rounded-lg font-mono transition
-              ${isActive
-                ? "bg-blue-600 text-white"
-                : "text-blue-300 hover:bg-blue-700 hover:text-white"
-              }`
-            }
-          >
-            {link.icon}
-            {link.name}
-          </NavLink>
-        ))}
-      </nav>
-    </div>
+        <nav className="flex flex-col gap-1">
+          {links.map((link) => (
+            <NavLink
+              key={link.path}
+              to={link.path}
+              className={({ isActive }) =>
+                `nav-link ${isActive ? "nav-link-active" : ""}`
+              }
+            >
+              <span className="text-slate-300">{link.icon}</span>
+              <span>{link.name}</span>
+            </NavLink>
+          ))}
+        </nav>
+      </div>
+    </aside>
   );
 }
 

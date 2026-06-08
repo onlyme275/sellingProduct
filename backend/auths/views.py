@@ -1,5 +1,5 @@
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -17,6 +17,7 @@ def get_tokens_for_user(user):
 
 # ---------------- LOGIN ----------------
 @api_view(["POST"])
+@permission_classes([AllowAny])
 def login_view(request):
     username = request.data.get("username")
     password = request.data.get("password")
@@ -34,6 +35,35 @@ def login_view(request):
             }
         })
     return Response({"error": "Invalid credentials"}, status=401)
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def register_view(request):
+    """
+    Public endpoint to register a new user (default student role).
+    """
+    data = {
+        "username": request.data.get("username"),
+        "full_name": request.data.get("full_name"),
+        "password": request.data.get("password"),
+        "role": "student",
+    }
+
+    serializer = UserCreateUpdateSerializer(data=data)
+    if serializer.is_valid():
+        user = serializer.save()
+        tokens = get_tokens_for_user(user)
+        return Response(
+            {
+                "username": user.username,
+                "full_name": user.full_name,
+                "role": user.role,
+                "tokens": tokens,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 # ---------------- LOGOUT ----------------
 # JWT is stateless, so logout on frontend by deleting tokens

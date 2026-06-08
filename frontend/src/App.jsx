@@ -4,6 +4,7 @@ import { Provider } from "react-redux";
 import store from "./store/page";
 
 import HackingInterface from "./components/Main";
+import SignUp from "./components/SignUp";
 
 // Admin
 import AdminDashboard from "./dashboardAdmin/AdminDashboard";
@@ -26,6 +27,7 @@ export default function App() {
         <Routes>
           {/* Landing Page */}
           <Route path="/" element={<HackingInterface />} />
+          <Route path="/signup" element={<SignUp />} />
   
           {/* Admin */}
           <Route path="/admin-dashboard" element={<AdminDashboard />}>

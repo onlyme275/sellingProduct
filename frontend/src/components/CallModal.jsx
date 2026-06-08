@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { Phone, PhoneOff, Mic, MicOff, Video, VideoOff } from 'lucide-react';
 import { getSocket } from '../socket/socket';
 
@@ -22,21 +22,22 @@ const CallModal = ({
     const socket = getSocket();
 
     useEffect(() => {
-        // Get Local Stream
-        navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+        let localStream;
+
+        navigator.mediaDevices
+            .getUserMedia({ video: true, audio: true })
             .then((currentStream) => {
+                localStream = currentStream;
                 setStream(currentStream);
                 if (myVideo.current) {
                     myVideo.current.srcObject = currentStream;
                 }
             })
-            .catch(err => console.error("Error accessing media devices:", err));
+            .catch((err) => console.error("Error accessing media devices:", err));
 
         return () => {
             // Cleanup on unmount
-            if (stream) {
-                stream.getTracks().forEach(track => track.stop());
-            }
+            localStream?.getTracks?.().forEach((track) => track.stop());
             if (connectionRef.current) {
                 connectionRef.current.destroy(); // Using simple-peer? No, native implementation for now.
             }
@@ -69,7 +70,7 @@ const CallModal = ({
         };
     }, [socket]);
 
-    const createPeer = () => {
+    const createPeer = useCallback(() => {
         const peer = new RTCPeerConnection({
             iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
         });
@@ -94,9 +95,10 @@ const CallModal = ({
         }
 
         return peer;
-    };
+    }, [socket, stream, targetUser]);
 
-    const callUser = async () => {
+    const callUser = useCallback(async () => {
+        if (!socket || !stream || !targetUser || !user?.username) return;
         const peer = createPeer();
         connectionRef.current = peer;
 
@@ -108,7 +110,7 @@ const CallModal = ({
             signalData: offer,
             from: user.username
         });
-    };
+    }, [socket, stream, targetUser, user, createPeer]);
 
     const answerCall = async () => {
         setCallAccepted(true);
@@ -130,7 +132,7 @@ const CallModal = ({
         if (!isIncoming && stream) {
             callUser();
         }
-    }, [stream, isIncoming]);
+    }, [stream, isIncoming, callUser]);
 
 
     const leaveCall = () => {

@@ -29,21 +29,24 @@ export default function CommunicationDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-green-900 to-gray-900 flex">
+    <div className="app-shell flex">
       <CommunicationSidebar />
-      <div className="flex-1 ml-64">
+      <div className="flex-1 pl-72">
         {/* Header */}
-        <div className="bg-black bg-opacity-50 border-b border-green-500">
-          <div className="px-8 py-4 flex justify-between items-center">
+        <div className="topbar">
+          <div className="page flex items-center justify-between py-4">
             <div className="flex items-center gap-3">
-              <MessageSquare className="text-green-400" size={32} />
-              <h1 className="text-2xl font-bold text-green-400 font-mono">
-                COMMUNICATION DASHBOARD
-              </h1>
+              <div className="grid h-10 w-10 place-items-center rounded-2xl bg-white/5 ring-1 ring-white/10">
+                <MessageSquare className="text-indigo-300" size={20} />
+              </div>
+              <div className="leading-tight">
+                <div className="text-sm font-semibold text-white">Communication dashboard</div>
+                <div className="text-xs text-slate-400">{username || user.username}</div>
+              </div>
             </div>
             <button
               onClick={handleLogout}
-              className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition"
+              className="btn btn-danger"
             >
               <LogOut size={20} />
               Logout
@@ -52,7 +55,7 @@ export default function CommunicationDashboard() {
         </div>
 
         {/* Dynamic Outlet Content */}
-        <div className="px-8 py-8">
+        <div className="page">
           <Outlet />
         </div>
       </div>

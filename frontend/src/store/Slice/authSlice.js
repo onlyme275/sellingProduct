@@ -35,6 +35,47 @@ export const loginUser = createAsyncThunk(
   }
 );
 
+// ---------------- REGISTER USER ----------------
+export const registerUser = createAsyncThunk(
+  "auth/registerUser",
+  async ({ username, full_name, password }, thunkAPI) => {
+    try {
+      const response = await axios.post(`${BASE_URL}/register/`, {
+        username,
+        full_name,
+        password,
+      });
+      const data = response.data;
+
+      localStorage.setItem("accessToken", data.tokens.access);
+      localStorage.setItem("refreshToken", data.tokens.refresh);
+      localStorage.setItem(
+        "user",
+        JSON.stringify({
+          username: data.username,
+          full_name: data.full_name,
+          role: data.role,
+        })
+      );
+
+      axios.defaults.headers.common["Authorization"] = `Bearer ${data.tokens.access}`;
+
+      return {
+        username: data.username,
+        full_name: data.full_name,
+        role: data.role,
+      };
+    } catch (error) {
+      const errMsg =
+        error.response?.data?.error ||
+        error.response?.data?.detail ||
+        error.message ||
+        "Signup failed";
+      return thunkAPI.rejectWithValue(errMsg);
+    }
+  }
+);
+
 // ---------------- CREATE USER ------------------
 export const createUser = createAsyncThunk(
   "auth/createUser",
@@ -84,6 +125,8 @@ const authSlice = createSlice({
     allUsers: [], // Store for all registered users
     allUsersLoading: false,
     allUsersError: null,
+    registerLoading: false,
+    registerError: null,
   },
   reducers: {
     logout: (state) => {
@@ -115,13 +158,27 @@ const authSlice = createSlice({
         state.error = action.payload;
       })
 
+      // REGISTER
+      .addCase(registerUser.pending, (state) => {
+        state.registerLoading = true;
+        state.registerError = null;
+      })
+      .addCase(registerUser.fulfilled, (state, action) => {
+        state.registerLoading = false;
+        state.user = action.payload;
+      })
+      .addCase(registerUser.rejected, (state, action) => {
+        state.registerLoading = false;
+        state.registerError = action.payload;
+      })
+
       // CREATE USER
       .addCase(createUser.pending, (state) => {
         state.createUserLoading = true;
         state.createUserError = null;
         state.createUserSuccess = null;
       })
-      .addCase(createUser.fulfilled, (state, action) => {
+      .addCase(createUser.fulfilled, (state) => {
         state.createUserLoading = false;
         state.createUserSuccess = "User created successfully!";
       })
